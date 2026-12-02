@@ -6,19 +6,28 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/fondo_morado"
+    android:background="#7D004E"
     tools:context=".detaActivity">
+
+    <!-- Fondo de ondas moradas -->
+    <ImageView
+        android:id="@+id/backgroundView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/fondo_morado"
+        android:scaleType="centerCrop"/>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
         android:clipToPadding="false"
-        android:paddingBottom="20dp">
+        android:paddingBottom="30dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:paddingBottom="30dp">
 
             <FrameLayout
                 android:id="@+id/contenedorPortadas"
@@ -29,14 +38,12 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <!-- Imagen de la portada del álbum o elemento -->
+                <!-- Imagen de portada -->
                 <ImageView
                     android:id="@+id/imgPortadaDetalle"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"/>
-
-                <!-- Incluir degradado -->
 
                 <!-- Botón de guardado / favorito -->
                 <ImageButton
@@ -48,7 +55,8 @@
                     android:layout_marginEnd="20dp"
                     android:background="@drawable/bg_boton_circular"
                     android:padding="12dp"
-                    android:src="@drawable/ic_favorite_border" />
+                    android:src="@drawable/ic_favorite_border"
+                    android:contentDescription="Boton Favorito" />
 
             </FrameLayout>
 
@@ -73,43 +81,135 @@
                     android:gravity="center">
 
                     <TextView
+                        android:id="@+id/tvTipoMediaDetalle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Música • General"
+                        android:fontFamily="@font/shortstack_regular"
+                        android:textColor="#FF30E5"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
                         android:id="@+id/tvNombreAlbumDetalle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
                         android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="2"
-                        android:text="Nombre Album"
+                        android:text="Nombre del Contenido"
                         android:fontFamily="@font/permanent_marker"
-                        android:letterSpacing="0.10"
+                        android:letterSpacing="0.05"
                         android:textColor="@color/white"
-                        android:textSize="26sp"
+                        android:textSize="24sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvArtistaAlbumDetalle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="4dp"
                         android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="1"
-                        android:text="Nombre del artista"
+                        android:text="Creador / Artista"
                         android:fontFamily="@font/permanent_marker"
-                        android:letterSpacing="0.10"
+                        android:letterSpacing="0.05"
                         android:textColor="#E0E0E0"
-                        android:textSize="20sp" />
+                        android:textSize="18sp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="#33FFFFFF" />
 
                     <TextView
                         android:id="@+id/tvAlbumDetalle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:gravity="center"
-                        android:text="Detalles"
+                        android:gravity="start"
+                        android:text="Descripción detallada del contenido..."
                         android:fontFamily="@font/shortstack_regular"
-                        android:textColor="#E0E0E0"
+                        android:textColor="#F0F0F0"
+                        android:textSize="14sp"
+                        android:lineSpacingExtra="4dp" />
+
+                </LinearLayout>
+
+            </eightbitlab.com.blurview.BlurView>
+
+            <!-- Tarjeta de cristal para Escribe tu crítica -->
+            <eightbitlab.com.blurview.BlurView
+                android:id="@+id/blurViewResena"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="16dp"
+                app:blurOverlayColor="#1A000000"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/blurViewDetalle">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/efecto_cristal"
+                    android:padding="20dp"
+                    android:gravity="center_horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTituloResena"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Escribe tu crítica"
+                        android:fontFamily="@font/permanent_marker"
+                        android:textColor="#FFFFFF"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <RatingBar
+                        android:id="@+id/ratingBarResena"
+                        style="?android:attr/ratingBarStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:numStars="5"
+                        android:rating="0"
+                        android:stepSize="1.0"
+                        android:progressTint="#FFD700"
+                        android:progressBackgroundTint="#80FFFFFF"
+                        android:secondaryProgressTint="#FFD700" />
+
+                    <EditText
+                        android:id="@+id/etComentarioResena"
+                        android:layout_width="match_parent"
+                        android:layout_height="100dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/fondo_edit_text"
+                        android:fontFamily="@font/shortstack_regular"
+                        android:gravity="top|start"
+                        android:hint="Escribe tu opinión sobre este contenido..."
+                        android:textColorHint="#B0B0B0"
+                        android:inputType="textMultiLine"
+                        android:padding="14dp"
+                        android:textColor="#FFFFFF"
                         android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnGuardarResena"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:backgroundTint="#FF30E5"
+                        android:fontFamily="@font/permanent_marker"
+                        android:text="Guardar crítica"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp" />
 
                 </LinearLayout>
 

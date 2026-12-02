@@ -4,8 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
-import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -14,32 +12,26 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
 import com.example.reviewly.model.albumfav
+import com.example.reviewly.utils.LightSensorManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
-import java.net.URI
 
 class PerfilActivity : AppCompatActivity() {
 
-    private lateinit var etNombreUsuario: EditText
-    private lateinit var btnGuardarNombre: Button
     private lateinit var gridfavoritosPerfil: GridLayout
     private lateinit var tvEstadoFavoritosPerfil: TextView
     private lateinit var botonnav: BottomNavigationView
     private lateinit var dbhelper: Databasehelper
 
-    private lateinit var tvLabelNombre : TextView
-
-    private lateinit var imgPerfilDefault : ImageView
-
+    private lateinit var tvLabelNombre: TextView
+    private lateinit var imgPerfilDefault: ImageView
     private lateinit var auth: FirebaseAuth
-
-
+    private lateinit var lightSensorManager: LightSensorManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_perfil)
-
 
         gridfavoritosPerfil = findViewById(R.id.gridfavoritosPerfil)
         tvEstadoFavoritosPerfil = findViewById(R.id.tvEstadoFavoritosPerfil)
@@ -50,20 +42,22 @@ class PerfilActivity : AppCompatActivity() {
         tvLabelNombre = findViewById(R.id.tvLabelNombre)
 
         val usuario = auth.currentUser
-        val imagen : Uri? = usuario?.photoUrl
+        val imagen: Uri? = usuario?.photoUrl
 
         Glide.with(this)
             .load(imagen)
+            .placeholder(R.mipmap.ic_launcher_round)
             .centerCrop()
             .into(imgPerfilDefault)
 
-        tvLabelNombre.text = usuario?.displayName
+        val savedName = getSharedPreferences("SesionPrefs", MODE_PRIVATE).getString("username", null)
+        tvLabelNombre.text = savedName ?: usuario?.displayName ?: "Usuario"
 
-
-        cargarNombreUsuario()
-
-        btnGuardarNombre.setOnClickListener {
-            guardarNombreUsuario()
+        lightSensorManager = LightSensorManager(this).apply {
+            onThemeChanged = { isDark ->
+                val bgView = findViewById<ImageView>(R.id.backgroundView)
+                LightSensorManager.aplicarTemaVista(findViewById(R.id.main), bgView, botonnav, isDark)
+            }
         }
 
         menuNavegacion()
@@ -73,26 +67,13 @@ class PerfilActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         botonnav.selectedItemId = R.id.nav_perfil
+        lightSensorManager.startListening()
         consultarFavoritos()
     }
 
-    private fun cargarNombreUsuario() {
-        val prefs = getSharedPreferences("SesionPrefs", MODE_PRIVATE)
-        val savedName = prefs.getString("username", "")
-        if (!savedName.isNullOrEmpty()) {
-            etNombreUsuario.setText(savedName)
-        }
-    }
-
-    private fun guardarNombreUsuario() {
-        val nuevoNombre = etNombreUsuario.text.toString().trim()
-        if (nuevoNombre.isNotEmpty()) {
-            val prefs = getSharedPreferences("SesionPrefs", MODE_PRIVATE)
-            prefs.edit().putString("username", nuevoNombre).apply()
-            Toast.makeText(this, "Nombre de usuario guardado", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(this, "Ingresa un nombre válido", Toast.LENGTH_SHORT).show()
-        }
+    override fun onPause() {
+        super.onPause()
+        lightSensorManager.stopListening()
     }
 
     private fun consultarFavoritos() {
@@ -101,7 +82,7 @@ class PerfilActivity : AppCompatActivity() {
 
         if (favoritos.isEmpty()) {
             tvEstadoFavoritosPerfil.visibility = View.VISIBLE
-            tvEstadoFavoritosPerfil.text = "No tienes ningún álbum en favoritos"
+            tvEstadoFavoritosPerfil.text = "No tienes ningún elemento en favoritos"
         } else {
             tvEstadoFavoritosPerfil.visibility = View.GONE
             mostrarAlbunesFavoritos(favoritos)
@@ -134,6 +115,8 @@ class PerfilActivity : AppCompatActivity() {
                     putExtra("CANCIONES_ALBUM", album.canciones)
                     putExtra("FECHA_ALBUM", album.fecha)
                     putExtra("IMAGEN_ALBUM", album.imagen)
+                    putExtra("DESCRIPCION_ALBUM", album.descripcion)
+                    putExtra("TIPO_MEDIA", album.tipoMedia)
                 }
                 startActivity(intent)
             }
@@ -154,11 +137,6 @@ class PerfilActivity : AppCompatActivity() {
                 }
                 R.id.nav_favoritos -> {
                     startActivity(Intent(this, Favact::class.java))
-                    finish()
-                    true
-                }
-                R.id.nav_sensores -> {
-                    startActivity(Intent(this, SensorActivity::class.java))
                     finish()
                     true
                 }
@@ -183,6 +161,4 @@ class PerfilActivity : AppCompatActivity() {
         startActivity(intent)
         finish()
     }
-
-
 }

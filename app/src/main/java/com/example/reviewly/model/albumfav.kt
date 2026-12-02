@@ -1,5 +1,5 @@
 package com.example.reviewly.model
-//paramteros
+
 data class albumfav(
     val id: Long,
     val albumid: Long,
@@ -8,5 +8,7 @@ data class albumfav(
     val genero: String,
     val canciones: Int,
     val fecha: String,
-    val imagen: String
+    val imagen: String,
+    val descripcion: String = "",
+    val tipoMedia: String = ""
 )

@@ -3,6 +3,8 @@ package com.example.reviewly
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -13,34 +15,30 @@ import com.bumptech.glide.Glide
 import com.example.reviewly.model.MediaItem
 import com.example.reviewly.model.MediaResponse
 import com.example.reviewly.network.RetrofitClient
+import com.example.reviewly.utils.LightSensorManager
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.firebase.auth.FirebaseAuth
+import eightbitlab.com.blurview.BlurView
+import eightbitlab.com.blurview.RenderScriptBlur
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
 
-import android.view.ViewGroup
-import android.view.ViewOutlineProvider
-import eightbitlab.com.blurview.BlurView
-import eightbitlab.com.blurview.RenderScriptBlur
-import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.firebase.auth.FirebaseAuth
-
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var tvresultado: TextView
-
     private lateinit var contenedorLibros: LinearLayout
     private lateinit var contenedorSeries: LinearLayout
     private lateinit var contenedorVideojuegos: LinearLayout
     private lateinit var contenedorMusica: LinearLayout
     private lateinit var botonnav: BottomNavigationView
+    private lateinit var lightSensorManager: LightSensorManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         enableEdgeToEdge()
         setContentView(R.layout.activity_home)
 
-        // Referencias a las vistas del XML
         tvresultado = findViewById(R.id.tvresultado)
         botonnav = findViewById(R.id.bottomNavigation)
         menuNavegacion()
@@ -50,22 +48,28 @@ class HomeActivity : AppCompatActivity() {
         contenedorVideojuegos = findViewById(R.id.contenedorVideojuegos)
         contenedorMusica = findViewById(R.id.contenedorMusica)
 
-        // Configurar el efecto de cristal (BlurView) para todas las tarjetas
         configurarEfectoCristal()
 
-        // Consultas independientes para cada sección
-        obtenerAlbum("all", contenedorLibros, "ebook", null)
-        obtenerAlbum("all", contenedorSeries, "tvShow", null)
-        obtenerAlbum("all", contenedorVideojuegos, "software", null)
-        obtenerAlbum("all", contenedorMusica, "music", "album")
+        lightSensorManager = LightSensorManager(this).apply {
+            onThemeChanged = { isDark ->
+                val bgView = findViewById<ImageView>(R.id.backgroundView)
+                LightSensorManager.aplicarTemaVista(findViewById(R.id.main), bgView, botonnav, isDark)
+            }
+        }
+
+        // Consultas independientes para cada sección con tipo de media explícito
+        obtenerAlbum("all", contenedorLibros, "ebook", null, "Libro")
+        obtenerAlbum("all", contenedorSeries, "tvShow", null, "Serie TV")
+        obtenerAlbum("all", contenedorVideojuegos, "software", null, "Videojuego")
+        obtenerAlbum("all", contenedorMusica, "music", "album", "Música")
     }
 
-    // Consulta la API de iTunes y recibe los resultados
     private fun obtenerAlbum(
         termino: String,
         contenedor: LinearLayout,
         tipoMedia: String = "music",
-        tipoEntidad: String? = null
+        tipoEntidad: String? = null,
+        nombreTipoMedia: String = "Música"
     ) {
         RetrofitClient.api.obtenerSimilares(
             query = termino,
@@ -85,9 +89,8 @@ class HomeActivity : AppCompatActivity() {
 
                 val albumes = response.body()?.results ?: emptyList()
 
-                // Mostrar los resultados de esta sección
                 if (albumes.isNotEmpty()) {
-                    mostrarAlbumes(albumes, contenedor)
+                    mostrarAlbumes(albumes, contenedor, nombreTipoMedia)
                     tvresultado.visibility = View.GONE
                 } else {
                     mostrarError("Sin resultados para: $termino")
@@ -103,77 +106,61 @@ class HomeActivity : AppCompatActivity() {
         })
     }
 
-    // Genera las tarjetas y las agrega al contenedor correspondiente
     private fun mostrarAlbumes(
         albumes: List<MediaItem>,
-        contenedor: LinearLayout
+        contenedor: LinearLayout,
+        nombreTipoMedia: String
     ) {
-        // Evitar tarjetas duplicadas
         contenedor.removeAllViews()
 
         for (album in albumes) {
-
-            // Cargar el diseño de cada tarjeta
             val vistaAlbum = layoutInflater.inflate(
                 R.layout.item_album,
                 contenedor,
                 false
             )
 
-            val imgPortada =
-                vistaAlbum.findViewById<ImageView>(R.id.imgPortadaAlbum)
+            val imgPortada = vistaAlbum.findViewById<ImageView>(R.id.imgPortadaAlbum)
+            val tvNombreAlbum = vistaAlbum.findViewById<TextView>(R.id.tvNombreAlbum)
+            val tvNombreArtista = vistaAlbum.findViewById<TextView>(R.id.tvNombreArtista)
 
-            val tvNombreAlbum =
-                vistaAlbum.findViewById<TextView>(R.id.tvNombreAlbum)
-
-            val tvNombreArtista =
-                vistaAlbum.findViewById<TextView>(R.id.tvNombreArtista)
-
-            // Asignar el título y el creador recibidos de la API
             tvNombreAlbum.text = album.obtenerTitulo()
             tvNombreArtista.text = album.obtenerCreador()
 
-            // --- APLICAR TIPOGRAFÍA SHORTSTACK PARA LOS DATOS DE LA API ---
             val fuentePermanent = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.permanent_marker)
             val fuenteShortstack = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shortstack_regular)
 
-            tvNombreAlbum.typeface = fuentePermanent    // Título con Permanent Marker
+            tvNombreAlbum.typeface = fuentePermanent
             tvNombreAlbum.setTextColor(android.graphics.Color.WHITE)
             tvNombreArtista.typeface = fuenteShortstack
             tvNombreArtista.setTextColor(android.graphics.Color.WHITE)
 
-            // Cargar la portada con Glide
             Glide.with(this@HomeActivity)
                 .load(album.obtenerImagenGrande())
                 .placeholder(android.R.drawable.ic_menu_gallery)
                 .error(android.R.drawable.ic_menu_report_image)
                 .into(imgPortada)
 
-            // Evento click para abrir el detalle
             vistaAlbum.setOnClickListener {
                 val intent = Intent(this@HomeActivity, detaActivity::class.java).apply {
                     putExtra("ID_ALBUM", album.trackId ?: album.collectionId ?: 0L)
                     putExtra("NOMBRE_ALBUM", album.obtenerTitulo())
                     putExtra("ARTISTA_ALBUM", album.obtenerCreador())
-                    putExtra("GENERO_ALBUM", album.primaryGenreName ?: "NINGUNO")
+                    putExtra("GENERO_ALBUM", album.primaryGenreName ?: "General")
                     putExtra("CANCIONES_ALBUM", album.trackCount ?: 1)
                     putExtra("IMAGEN_ALBUM", album.obtenerImagenGrande())
                     putExtra("DESCRIPCION_ALBUM", album.obtenerDescripcion())
+                    putExtra("TIPO_MEDIA", nombreTipoMedia)
                 }
                 startActivity(intent)
             }
 
-            // Añadir la tarjeta a su sección horizontal
             contenedor.addView(vistaAlbum)
         }
     }
 
     private fun mostrarError(mensaje: String) {
-        Toast.makeText(
-            this@HomeActivity,
-            mensaje,
-            Toast.LENGTH_SHORT
-        ).show()
+        Toast.makeText(this@HomeActivity, mensaje, Toast.LENGTH_SHORT).show()
     }
 
     private fun configurarEfectoCristal() {
@@ -201,9 +188,14 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         botonnav.selectedItemId = R.id.nav_inicio
+        lightSensorManager.startListening()
     }
 
-    // Metodo para el funcionamiento del menu
+    override fun onPause() {
+        super.onPause()
+        lightSensorManager.stopListening()
+    }
+
     private fun menuNavegacion() {
         botonnav.selectedItemId = R.id.nav_inicio
 
@@ -212,10 +204,6 @@ class HomeActivity : AppCompatActivity() {
                 R.id.nav_inicio -> true
                 R.id.nav_favoritos -> {
                     startActivity(Intent(this, Favact::class.java))
-                    true
-                }
-                R.id.nav_sensores -> {
-                    startActivity(Intent(this, SensorActivity::class.java))
                     true
                 }
                 R.id.nav_perfil -> {

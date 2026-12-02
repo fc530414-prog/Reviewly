@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
 import com.example.reviewly.model.albumfav
+import com.example.reviewly.utils.LightSensorManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.firebase.auth.FirebaseAuth
 
@@ -20,6 +21,7 @@ class Favact : AppCompatActivity() {
     private lateinit var gridfavoritos: GridLayout
     private lateinit var tvestadofavorito: TextView
     private lateinit var dbhelper: Databasehelper
+    private lateinit var lightSensorManager: LightSensorManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +33,13 @@ class Favact : AppCompatActivity() {
         tvestadofavorito = findViewById(R.id.tvEstadoFavoritos)
         dbhelper = Databasehelper(this)
 
+        lightSensorManager = LightSensorManager(this).apply {
+            onThemeChanged = { isDark ->
+                val bgView = findViewById<ImageView>(R.id.backgroundView)
+                LightSensorManager.aplicarTemaVista(findViewById(R.id.main), bgView, botonnav, isDark)
+            }
+        }
+
         menuNavegacion()
         consultarfavorito()
     }
@@ -38,10 +47,15 @@ class Favact : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         botonnav.selectedItemId = R.id.nav_favoritos
+        lightSensorManager.startListening()
         consultarfavorito()
     }
 
-    // Metodo para el funcionamiento del menu
+    override fun onPause() {
+        super.onPause()
+        lightSensorManager.stopListening()
+    }
+
     private fun menuNavegacion() {
         botonnav.selectedItemId = R.id.nav_favoritos
 
@@ -53,11 +67,6 @@ class Favact : AppCompatActivity() {
                     true
                 }
                 R.id.nav_favoritos -> true
-                R.id.nav_sensores -> {
-                    startActivity(Intent(this, SensorActivity::class.java))
-                    finish()
-                    true
-                }
                 R.id.nav_perfil -> {
                     startActivity(Intent(this, PerfilActivity::class.java))
                     finish()
@@ -72,18 +81,16 @@ class Favact : AppCompatActivity() {
         }
     }
 
-    // metodo para consultar la informacion y mostrarla
     private fun mostraralbunesfavoritos(favoritos: List<albumfav>) {
         gridfavoritos.removeAllViews()
 
         if (favoritos.isEmpty()) {
-            tvestadofavorito.text = "No hay álbumes favoritos"
+            tvestadofavorito.text = "No tienes ningún elemento en favoritos"
             tvestadofavorito.visibility = View.VISIBLE
         } else {
             tvestadofavorito.visibility = View.GONE
         }
 
-        // ciclo para recorrer la consulta de la bd
         for (album in favoritos) {
             val vistaalbum = layoutInflater.inflate(
                 R.layout.item_favorito,
@@ -98,7 +105,6 @@ class Favact : AppCompatActivity() {
                 .centerCrop()
                 .into(imgalbun)
 
-            // evento para que el usuario acceda a los albumes individuales
             vistaalbum.setOnClickListener {
                 val intent = Intent(this, detaActivity::class.java).apply {
                     putExtra("ID_ALBUM", album.albumid)
@@ -108,6 +114,8 @@ class Favact : AppCompatActivity() {
                     putExtra("CANCIONES_ALBUM", album.canciones)
                     putExtra("FECHA_ALBUM", album.fecha)
                     putExtra("IMAGEN_ALBUM", album.imagen)
+                    putExtra("DESCRIPCION_ALBUM", album.descripcion)
+                    putExtra("TIPO_MEDIA", album.tipoMedia)
                 }
                 startActivity(intent)
             }
@@ -116,17 +124,14 @@ class Favact : AppCompatActivity() {
         }
     }
 
-    // metodo para la consulta
     private fun consultarfavorito() {
         val favoritos = dbhelper.obteneralbumesfav()
 
-        // mostrar los albumes y sus imagenes en el gridlayout
         gridfavoritos.removeAllViews()
 
-        // valida que los elementos tengan un registro en la bd
         if (favoritos.isEmpty()) {
             tvestadofavorito.visibility = View.VISIBLE
-            tvestadofavorito.text = "No tienes ningún álbum en favoritos :V"
+            tvestadofavorito.text = "No tienes ningún elemento en favoritos"
         } else {
             tvestadofavorito.visibility = View.GONE
             mostraralbunesfavoritos(favoritos)

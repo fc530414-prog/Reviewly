@@ -2,16 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
     <item android:id="@+id/nav_inicio"
-        android:icon="@android:drawable/ic_menu_compass"
+        android:icon="@drawable/ic_home"
         android:title="Inicio" />
 
     <item android:id="@+id/nav_favoritos"
         android:icon="@drawable/ic_favorite_border"
         android:title="Favoritos" />
-
-    <item android:id="@+id/nav_sensores"
-        android:icon="@android:drawable/ic_menu_manage"
-        android:title="Sensores" />
 
     <item android:id="@+id/nav_perfil"
         android:icon="@drawable/person_24dp_150228_fill0_wght400_grad0_opsz24"

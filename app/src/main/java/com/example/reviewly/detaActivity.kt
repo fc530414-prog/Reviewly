@@ -5,12 +5,15 @@ import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.TextView
-import android.widget.Toast
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.RatingBar
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -18,15 +21,17 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.bumptech.glide.Glide
+import com.example.reviewly.utils.LightSensorManager
 import eightbitlab.com.blurview.BlurView
 import eightbitlab.com.blurview.RenderScriptBlur
 
 class detaActivity : AppCompatActivity() {
 
-    companion object{
+    companion object {
         private const val CANAL_ID = "canal_general"
         private const val NOTIFICACION_ID = 1
         private const val NOTIFICACION_ELIMINADO_ID = 2
+        private const val NOTIFICACION_RESENA_ID = 3
         private const val CODIGO_PERMISO = 100
     }
 
@@ -34,12 +39,27 @@ class detaActivity : AppCompatActivity() {
     private lateinit var tvNombreAlbumDetalle: TextView
     private lateinit var tvArtistaAlbumDetalle: TextView
     private lateinit var tvAlbumDetalle: TextView
+    private lateinit var tvTipoMediaDetalle: TextView
     private lateinit var btnFavorito: ImageButton
 
+    private lateinit var ratingBarResena: RatingBar
+    private lateinit var etComentarioResena: EditText
+    private lateinit var btnGuardarResena: Button
+
     private lateinit var db: Databasehelper
+    private lateinit var lightSensorManager: LightSensorManager
 
     private var albmufavorito = false
     private var pendingNombreAlbum: String? = null
+    private var idAlbum: Long = -1L
+    private var nombreAlbum: String = "Sin nombre"
+    private var artistaAlbum: String = "Desconocido"
+    private var generoAlbum: String = "N/A"
+    private var cancionesAlbum: Int = 1
+    private var fecha: String = "2026"
+    private var imagenAlbum: String = ""
+    private var descripcionAlbum: String = ""
+    private var tipoMedia: String = "Contenido"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,46 +70,66 @@ class detaActivity : AppCompatActivity() {
         tvNombreAlbumDetalle = findViewById(R.id.tvNombreAlbumDetalle)
         tvArtistaAlbumDetalle = findViewById(R.id.tvArtistaAlbumDetalle)
         tvAlbumDetalle = findViewById(R.id.tvAlbumDetalle)
+        tvTipoMediaDetalle = findViewById(R.id.tvTipoMediaDetalle)
         btnFavorito = findViewById(R.id.btnFavorito)
+
+        ratingBarResena = findViewById(R.id.ratingBarResena)
+        etComentarioResena = findViewById(R.id.etComentarioResena)
+        btnGuardarResena = findViewById(R.id.btnGuardarResena)
 
         db = Databasehelper(this)
 
         configurarEfectoCristal()
 
-        mostrarInformacionAlbm()
+        lightSensorManager = LightSensorManager(this).apply {
+            onThemeChanged = { isDark ->
+                val bgView = findViewById<ImageView>(R.id.backgroundView)
+                LightSensorManager.aplicarTemaVista(findViewById(R.id.main), bgView, null, isDark)
+            }
+        }
 
+        mostrarInformacionAlbm()
+        configurarResena()
         crearCanalNoti()
     }
 
-    // Método para mostrar la información de un álbum o elemento
-    private fun mostrarInformacionAlbm() {
+    override fun onResume() {
+        super.onResume()
+        lightSensorManager.startListening()
+    }
 
-        val idAlbum = intent.getLongExtra("ID_ALBUM", 1)
-        val nombreAlbum = intent.getStringExtra("NOMBRE_ALBUM") ?: "Sin nombre"
-        val artistaAlbum = intent.getStringExtra("ARTISTA_ALBUM") ?: "Desconocido"
-        val generoAlbum = intent.getStringExtra("GENERO_ALBUM") ?: "N/A"
-        val cancionesAlbum = intent.getIntExtra("CANCIONES_ALBUM", 1)
-        val fecha = intent.getStringExtra("FECHA_ALBUM") ?: "2026"
-        val imagenAlbum = intent.getStringExtra("IMAGEN_ALBUM") ?: ""
-        val descripcionAlbum = intent.getStringExtra("DESCRIPCION_ALBUM") ?: ""
+    override fun onPause() {
+        super.onPause()
+        lightSensorManager.stopListening()
+    }
+
+    private fun mostrarInformacionAlbm() {
+        idAlbum = intent.getLongExtra("ID_ALBUM", 1)
+        nombreAlbum = intent.getStringExtra("NOMBRE_ALBUM") ?: "Sin nombre"
+        artistaAlbum = intent.getStringExtra("ARTISTA_ALBUM") ?: "Desconocido"
+        generoAlbum = intent.getStringExtra("GENERO_ALBUM") ?: "General"
+        cancionesAlbum = intent.getIntExtra("CANCIONES_ALBUM", 1)
+        fecha = intent.getStringExtra("FECHA_ALBUM") ?: "2026"
+        imagenAlbum = intent.getStringExtra("IMAGEN_ALBUM") ?: ""
+        descripcionAlbum = intent.getStringExtra("DESCRIPCION_ALBUM") ?: ""
+        tipoMedia = intent.getStringExtra("TIPO_MEDIA") ?: "Contenido"
 
         tvNombreAlbumDetalle.text = nombreAlbum
         tvArtistaAlbumDetalle.text = artistaAlbum
+        tvTipoMediaDetalle.text = "$tipoMedia • $generoAlbum"
 
         if (descripcionAlbum.isNotEmpty()) {
-            tvAlbumDetalle.text = "$generoAlbum - $descripcionAlbum"
+            tvAlbumDetalle.text = descripcionAlbum
         } else {
-            tvAlbumDetalle.text = "$generoAlbum - $cancionesAlbum canciones"
+            tvAlbumDetalle.text = "Sin descripción detallada disponible para $nombreAlbum."
         }
 
-        // Mostrar la imagen en la tarjeta
         Glide.with(this@detaActivity)
             .load(imagenAlbum)
             .placeholder(android.R.drawable.ic_menu_gallery)
             .error(android.R.drawable.ic_menu_report_image)
             .into(imgPortadaDetalle)
 
-        // Verificar si el elemento existe como favorito en la BD
         if (idAlbum != -1L) {
             albmufavorito = db.existealbumfavorito(idAlbum)
             if (albmufavorito) {
@@ -99,7 +139,6 @@ class detaActivity : AppCompatActivity() {
             }
         }
 
-        // Evento del botón guardado / favorito conectado a la base de datos
         btnFavorito.setOnClickListener {
             if (albmufavorito) {
                 val eliminar = db.eliminaralbumfavorito(idAlbum)
@@ -117,7 +156,9 @@ class detaActivity : AppCompatActivity() {
                     genero = generoAlbum,
                     canciones = cancionesAlbum,
                     fecha = fecha,
-                    imagen = imagenAlbum
+                    imagen = imagenAlbum,
+                    descripcion = descripcionAlbum,
+                    tipoMedia = tipoMedia
                 )
 
                 if (guardado) {
@@ -132,21 +173,52 @@ class detaActivity : AppCompatActivity() {
         }
     }
 
+    private fun configurarResena() {
+        if (idAlbum == -1L) return
+
+        val resenaGuardada = db.obtenerResena(idAlbum)
+        if (resenaGuardada != null) {
+            ratingBarResena.rating = resenaGuardada.rating
+            etComentarioResena.setText(resenaGuardada.comentario)
+            btnGuardarResena.text = "Guardar reseña"
+        }
+
+        btnGuardarResena.setOnClickListener {
+            val rating = ratingBarResena.rating
+            val comentario = etComentarioResena.text.toString().trim()
+
+            if (rating == 0f || comentario.isEmpty()) {
+                Toast.makeText(this, "Por favor puntea con estrellas y escribe tu crítica", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            val esNueva = db.guardarOActualizarResena(idAlbum, rating, comentario)
+            if (esNueva) {
+                mostrarnotiResena("Se guardó tu reseña", "Guardaste tu crítica para $nombreAlbum ⭐ ${rating.toInt()}/5")
+                Toast.makeText(this, "Se guardó tu reseña", Toast.LENGTH_SHORT).show()
+            } else {
+                mostrarnotiResena("Se editó la reseña", "Actualizaste tu crítica para $nombreAlbum ⭐ ${rating.toInt()}/5")
+                Toast.makeText(this, "Se editó la reseña", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun configurarEfectoCristal() {
-        val blurView = findViewById<BlurView>(R.id.blurViewDetalle) ?: return
         val radius = 16f
         val rootView = window.decorView.findViewById<ViewGroup>(android.R.id.content)
         val windowBackground = window.decorView.background
 
-        blurView.setupWith(rootView, RenderScriptBlur(this))
-            .setFrameClearDrawable(windowBackground)
-            .setBlurRadius(radius)
-        blurView.outlineProvider = ViewOutlineProvider.BACKGROUND
-        blurView.clipToOutline = true
+        val blurIds = intArrayOf(R.id.blurViewDetalle, R.id.blurViewResena)
+        for (id in blurIds) {
+            val blurView = findViewById<BlurView>(id) ?: continue
+            blurView.setupWith(rootView, RenderScriptBlur(this))
+                .setFrameClearDrawable(windowBackground)
+                .setBlurRadius(radius)
+            blurView.outlineProvider = ViewOutlineProvider.BACKGROUND
+            blurView.clipToOutline = true
+        }
     }
 
-
-    // Método para crear canal de notificaciones
     private fun crearCanalNoti() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val canal = NotificationChannel(
@@ -154,80 +226,93 @@ class detaActivity : AppCompatActivity() {
                 "Notificaciones generales",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Canal de envío de notificaciones sobre la BD"
+                description = "Canal de envío de notificaciones de Reviewly"
             }
-
             val adminNotificaciones = getSystemService(NotificationManager::class.java)
             adminNotificaciones?.createNotificationChannel(canal)
         }
     }
 
-    // Método para mostrar la notificación
     private fun mostrarnoti(nombreAlbum: String) {
-        // Verificar los permisos seleccionados por el usuario
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED) {
-            
-            pendingNombreAlbum = nombreAlbum
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                CODIGO_PERMISO
-            )
-            Toast.makeText(this, "Autoriza el envío de notificaciones", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val notificacion = NotificationCompat.Builder(this, CANAL_ID)
-            .setSmallIcon(R.drawable.ic_favorite_filled)
-            .setContentTitle("Favorito Guardado")
-            .setContentText("Buena elección, $nombreAlbum se ha guardado en tus favoritos.")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
-        if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            NotificationManagerCompat
-                .from(this)
-                .notify(
-                    NOTIFICACION_ID,
-                    notificacion
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+                pendingNombreAlbum = nombreAlbum
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    CODIGO_PERMISO
                 )
+                return
+            }
+
+            val notificacion = NotificationCompat.Builder(this, CANAL_ID)
+                .setSmallIcon(R.drawable.ic_favorite_filled)
+                .setContentTitle("Favorito Guardado")
+                .setContentText("Buena elección, $nombreAlbum se ha guardado en tus favoritos.")
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .build()
+
+            if (verificarPermisoNotificacion()) {
+                NotificationManagerCompat.from(this).notify(NOTIFICACION_ID, notificacion)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
-    // Método para mostrar la notificación al eliminar de favoritos
     private fun mostrarnotiEliminado() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED) {
-            
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                CODIGO_PERMISO
-            )
-            Toast.makeText(this, "Autoriza el envío de notificaciones", Toast.LENGTH_SHORT).show()
-            return
+        try {
+            if (!verificarPermisoNotificacion()) return
+
+            val notificacion = NotificationCompat.Builder(this, CANAL_ID)
+                .setSmallIcon(R.drawable.ic_favorite_border)
+                .setContentTitle("Eliminado de Favoritos")
+                .setContentText("Se eliminó de tus favoritos.")
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .build()
+
+            NotificationManagerCompat.from(this).notify(NOTIFICACION_ELIMINADO_ID, notificacion)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
+    }
 
-        val notificacion = NotificationCompat.Builder(this, CANAL_ID)
-            .setSmallIcon(R.drawable.ic_favorite_border)
-            .setContentTitle("Eliminado de Favoritos")
-            .setContentText("que mal que no te gusto :V")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
-        if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            NotificationManagerCompat
-                .from(this)
-                .notify(
-                    NOTIFICACION_ELIMINADO_ID,
-                    notificacion
+    private fun mostrarnotiResena(titulo: String, mensaje: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    CODIGO_PERMISO
                 )
+                return
+            }
+
+            val notificacion = NotificationCompat.Builder(this, CANAL_ID)
+                .setSmallIcon(R.drawable.ic_favorite_filled)
+                .setContentTitle(titulo)
+                .setContentText(mensaje)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .build()
+
+            if (verificarPermisoNotificacion()) {
+                NotificationManagerCompat.from(this).notify(NOTIFICACION_RESENA_ID, notificacion)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
+    }
+
+    private fun verificarPermisoNotificacion(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     }
 
     override fun onRequestPermissionsResult(

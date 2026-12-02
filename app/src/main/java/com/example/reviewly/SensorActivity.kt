@@ -47,7 +47,6 @@ class SensorActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
-        botonnav.selectedItemId = R.id.nav_sensores
         lightSensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
@@ -64,11 +63,9 @@ class SensorActivity : AppCompatActivity(), SensorEventListener {
             tvLuxValue.text = "$lux lx"
 
             if (lux < 50f) {
-                // Ambiente oscuro -> Modo Oscuro / Nocturno suave adaptado a Reviewly
                 rootLayoutSensor.setBackgroundColor(android.graphics.Color.parseColor("#121212"))
                 tvEstadoModo.text = "🌙 Ambiente Oscuro: Modo nocturno activado para proteger tu vista."
             } else {
-                // Ambiente iluminado -> Estilo vibrante original de Reviewly
                 rootLayoutSensor.setBackgroundColor(android.graphics.Color.parseColor("#7D004E"))
                 tvEstadoModo.text = "☀️ Ambiente Luminoso: Modo vibrante optimizado para luz ambiental."
             }
@@ -80,8 +77,6 @@ class SensorActivity : AppCompatActivity(), SensorEventListener {
     }
 
     private fun menuNavegacion() {
-        botonnav.selectedItemId = R.id.nav_sensores
-
         botonnav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_inicio -> {
@@ -94,7 +89,6 @@ class SensorActivity : AppCompatActivity(), SensorEventListener {
                     finish()
                     true
                 }
-                R.id.nav_sensores -> true
                 R.id.nav_perfil -> {
                     startActivity(Intent(this, PerfilActivity::class.java))
                     finish()
