@@ -41,6 +41,7 @@ class detaActivity : AppCompatActivity() {
     private lateinit var tvAlbumDetalle: TextView
     private lateinit var tvTipoMediaDetalle: TextView
     private lateinit var btnFavorito: ImageButton
+    private lateinit var btnProximo: ImageButton
 
     private lateinit var ratingBarResena: RatingBar
     private lateinit var etComentarioResena: EditText
@@ -50,6 +51,7 @@ class detaActivity : AppCompatActivity() {
     private lateinit var lightSensorManager: LightSensorManager
 
     private var albmufavorito = false
+    private var esProximo = false
     private var pendingNombreAlbum: String? = null
     private var idAlbum: Long = -1L
     private var nombreAlbum: String = "Sin nombre"
@@ -72,6 +74,7 @@ class detaActivity : AppCompatActivity() {
         tvAlbumDetalle = findViewById(R.id.tvAlbumDetalle)
         tvTipoMediaDetalle = findViewById(R.id.tvTipoMediaDetalle)
         btnFavorito = findViewById(R.id.btnFavorito)
+        btnProximo = findViewById(R.id.btnProximo)
 
         ratingBarResena = findViewById(R.id.ratingBarResena)
         etComentarioResena = findViewById(R.id.etComentarioResena)
@@ -137,6 +140,13 @@ class detaActivity : AppCompatActivity() {
             } else {
                 btnFavorito.setImageResource(R.drawable.ic_favorite_border)
             }
+
+            esProximo = db.existeProximo(idAlbum)
+            if (esProximo) {
+                btnProximo.setImageResource(R.drawable.ic_bookmark_filled)
+            } else {
+                btnProximo.setImageResource(R.drawable.ic_bookmark_border)
+            }
         }
 
         btnFavorito.setOnClickListener {
@@ -168,6 +178,34 @@ class detaActivity : AppCompatActivity() {
                     mostrarnoti(nombreAlbum)
                 } else {
                     Toast.makeText(this, "Error al guardar $nombreAlbum en favoritos", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        btnProximo.setOnClickListener {
+            if (esProximo) {
+                val eliminar = db.eliminarProximo(idAlbum)
+                if (eliminar) {
+                    esProximo = false
+                    btnProximo.setImageResource(R.drawable.ic_bookmark_border)
+                    Toast.makeText(this, "Eliminado de Próximos a ver", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                val guardado = db.guardarProximo(
+                    albumId = idAlbum,
+                    nombreAlbum = nombreAlbum,
+                    artista = artistaAlbum,
+                    genero = generoAlbum,
+                    canciones = cancionesAlbum,
+                    fecha = fecha,
+                    imagen = imagenAlbum,
+                    descripcion = descripcionAlbum,
+                    tipoMedia = tipoMedia
+                )
+                if (guardado) {
+                    esProximo = true
+                    btnProximo.setImageResource(R.drawable.ic_bookmark_filled)
+                    Toast.makeText(this, "Agregado a Próximos a ver", Toast.LENGTH_SHORT).show()
                 }
             }
         }

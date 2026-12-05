@@ -67,6 +67,11 @@ class Favact : AppCompatActivity() {
                     true
                 }
                 R.id.nav_favoritos -> true
+                R.id.nav_proximos -> {
+                    startActivity(Intent(this, ProximosActivity::class.java))
+                    finish()
+                    true
+                }
                 R.id.nav_perfil -> {
                     startActivity(Intent(this, PerfilActivity::class.java))
                     finish()

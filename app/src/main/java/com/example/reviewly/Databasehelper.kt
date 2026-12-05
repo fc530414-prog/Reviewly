@@ -15,7 +15,7 @@ class Databasehelper(context: Context) : SQLiteOpenHelper(
 ) {
     companion object {
         private const val DATABSE_NAME = "music.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
 
         // Usuarios
         private const val TABLE_USUARIOS = "usuarios"
@@ -44,6 +44,10 @@ class Databasehelper(context: Context) : SQLiteOpenHelper(
         private const val COL_RATING = "rating"
         private const val COL_COMENTARIO = "comentario"
         private const val COL_FECHA_MODIFICACION = "fecha_modificacion"
+
+        // Próximos a ver
+        private const val TABLE_PROXIMOS = "proximos"
+        private const val COL_ID_PROXIMO = "id"
 
         private const val CREATE_TABLE_USUARIOS = """
             CREATE TABLE $TABLE_USUARIOS (
@@ -78,12 +82,28 @@ class Databasehelper(context: Context) : SQLiteOpenHelper(
                 $COL_FECHA_MODIFICACION TEXT
             )
         """
+
+        private const val CREATE_TABLE_PROXIMOS = """
+            CREATE TABLE $TABLE_PROXIMOS (
+                $COL_ID_PROXIMO INTEGER PRIMARY KEY AUTOINCREMENT,
+                $COL_ALBUM_ID INTEGER UNIQUE NOT NULL,
+                $COL_NOMBRE_ALUBM TEXT NOT NULL,
+                $COL_ARTISTA TEXT, 
+                $COL_GENERO TEXT,
+                $COL_CANCIONES INTEGER,
+                $COL_FECHA TEXT,
+                $COL_IMAGEN TEXT,
+                $COL_DESCRIPCION TEXT,
+                $COL_TIPO_MEDIA TEXT
+            )
+        """
     }
 
     override fun onCreate(db: SQLiteDatabase?) {
         db?.execSQL(CREATE_TABLE_USUARIOS)
         db?.execSQL(CREATE_TABLE_FAVORITOS)
         db?.execSQL(CREATE_TABLE_RESENAS)
+        db?.execSQL(CREATE_TABLE_PROXIMOS)
     }
 
     override fun onUpgrade(db: SQLiteDatabase?, oldVersion: Int, newVersion: Int) {
@@ -99,6 +119,11 @@ class Databasehelper(context: Context) : SQLiteOpenHelper(
             } catch (_: Exception) {}
             try {
                 db?.execSQL(CREATE_TABLE_RESENAS)
+            } catch (_: Exception) {}
+        }
+        if (oldVersion < 6) {
+            try {
+                db?.execSQL(CREATE_TABLE_PROXIMOS)
             } catch (_: Exception) {}
         }
     }
@@ -264,6 +289,129 @@ class Databasehelper(context: Context) : SQLiteOpenHelper(
         return lista
     }
 
+    // --- MÉTODOS PARA PRÓXIMOS A VER ---
+
+    fun guardarProximo(
+        albumId: Long,
+        nombreAlbum: String,
+        artista: String,
+        genero: String,
+        canciones: Int,
+        fecha: String,
+        imagen: String,
+        descripcion: String = "",
+        tipoMedia: String = ""
+    ): Boolean {
+        val db = writableDatabase
+        return try {
+            val valores = ContentValues().apply {
+                put(COL_ALBUM_ID, albumId)
+                put(COL_NOMBRE_ALUBM, nombreAlbum)
+                put(COL_ARTISTA, artista)
+                put(COL_GENERO, genero)
+                put(COL_CANCIONES, canciones)
+                put(COL_FECHA, fecha)
+                put(COL_IMAGEN, imagen)
+                put(COL_DESCRIPCION, descripcion)
+                put(COL_TIPO_MEDIA, tipoMedia)
+            }
+
+            val resultado = db.insertWithOnConflict(
+                TABLE_PROXIMOS,
+                null,
+                valores,
+                SQLiteDatabase.CONFLICT_REPLACE
+            )
+            resultado != -1L
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        } finally {
+            db.close()
+        }
+    }
+
+    fun eliminarProximo(albumId: Long): Boolean {
+        val db = writableDatabase
+        return try {
+            val filasAfectadas = db.delete(
+                TABLE_PROXIMOS,
+                "$COL_ALBUM_ID = ?",
+                arrayOf(albumId.toString())
+            )
+            filasAfectadas > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        } finally {
+            db.close()
+        }
+    }
+
+    fun existeProximo(albumId: Long): Boolean {
+        val db = readableDatabase
+        return try {
+            val cursor = db.rawQuery(
+                "SELECT $COL_ALBUM_ID FROM $TABLE_PROXIMOS WHERE $COL_ALBUM_ID = ?",
+                arrayOf(albumId.toString())
+            )
+            val existe = cursor.moveToFirst()
+            cursor.close()
+            existe
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        } finally {
+            db.close()
+        }
+    }
+
+    fun obtenerProximos(): List<albumfav> {
+        val lista = mutableListOf<albumfav>()
+        val db = readableDatabase
+        try {
+            val cursor = db.rawQuery("SELECT * FROM $TABLE_PROXIMOS", null)
+
+            if (cursor.moveToFirst()) {
+                val colDescIdx = cursor.getColumnIndex(COL_DESCRIPCION)
+                val colTipoIdx = cursor.getColumnIndex(COL_TIPO_MEDIA)
+
+                do {
+                    val id = cursor.getLong(cursor.getColumnIndexOrThrow(COL_ID_PROXIMO))
+                    val albumid = cursor.getLong(cursor.getColumnIndexOrThrow(COL_ALBUM_ID))
+                    val nombreAlbum = cursor.getString(cursor.getColumnIndexOrThrow(COL_NOMBRE_ALUBM))
+                    val artista = cursor.getString(cursor.getColumnIndexOrThrow(COL_ARTISTA))
+                    val genero = cursor.getString(cursor.getColumnIndexOrThrow(COL_GENERO))
+                    val canciones = cursor.getInt(cursor.getColumnIndexOrThrow(COL_CANCIONES))
+                    val fecha = cursor.getString(cursor.getColumnIndexOrThrow(COL_FECHA))
+                    val imagen = cursor.getString(cursor.getColumnIndexOrThrow(COL_IMAGEN))
+                    val descripcion = if (colDescIdx != -1) cursor.getString(colDescIdx) ?: "" else ""
+                    val tipoMedia = if (colTipoIdx != -1) cursor.getString(colTipoIdx) ?: "" else ""
+
+                    val album = albumfav(
+                        id = id,
+                        albumid = albumid,
+                        nombreAlbum = nombreAlbum,
+                        artista = artista ?: "",
+                        genero = genero ?: "",
+                        canciones = canciones,
+                        fecha = fecha ?: "",
+                        imagen = imagen ?: "",
+                        descripcion = descripcion,
+                        tipoMedia = tipoMedia
+                    )
+                    lista.add(album)
+                } while (cursor.moveToNext())
+            }
+            cursor.close()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        } finally {
+            db.close()
+        }
+        return lista
+    }
+
     private fun existeResenaInterna(db: SQLiteDatabase, itemId: Long): Boolean {
         val cursor = db.rawQuery(
             "SELECT $COL_ID_RESENA FROM $TABLE_RESENAS WHERE $COL_ITEM_ID = ?",
@@ -274,10 +422,6 @@ class Databasehelper(context: Context) : SQLiteOpenHelper(
         return existe
     }
 
-    /**
-     * Guarda o actualiza una reseña para un item.
-     * @return true si fue Insertada como NUEVA, false si fue ACTUALIZADA.
-     */
     fun guardarOActualizarResena(itemId: Long, rating: Float, comentario: String): Boolean {
         val db = writableDatabase
         return try {

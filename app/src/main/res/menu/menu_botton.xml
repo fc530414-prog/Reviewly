@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_favorite_border"
         android:title="Favoritos" />
 
+    <item android:id="@+id/nav_proximos"
+        android:icon="@drawable/ic_bookmark_border"
+        android:title="Próximos" />
+
     <item android:id="@+id/nav_perfil"
         android:icon="@drawable/person_24dp_150228_fill0_wght400_grad0_opsz24"
         android:title="Perfil" />

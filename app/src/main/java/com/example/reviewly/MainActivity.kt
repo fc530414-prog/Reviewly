@@ -5,12 +5,10 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -22,27 +20,21 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import kotlinx.coroutines.launch
 
-
 class MainActivity : AppCompatActivity() {
-
 
     private lateinit var etCorreo: EditText
     private lateinit var etPass: EditText
     private lateinit var BtnIngresar: Button
-
     private lateinit var dbHelper: Databasehelper
 
-
-    //crear objetos para el funcionamiento con Google
-
-    private lateinit var auth : FirebaseAuth
+    private lateinit var auth: FirebaseAuth
     private lateinit var credentialManager: CredentialManager
-    private lateinit var  btngoogle : ImageButton
-
-    private lateinit var tvCrearCuenta : TextView
-
+    private lateinit var btngoogle: ImageButton
+    private lateinit var btngithub: ImageButton
+    private lateinit var tvCrearCuenta: TextView
 
     override fun onStart() {
         super.onStart()
@@ -67,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         dbHelper = Databasehelper(this)
 
         btngoogle = findViewById(R.id.btngoogle)
+        btngithub = findViewById(R.id.btngithub)
         auth = FirebaseAuth.getInstance()
         credentialManager = CredentialManager.create(this)
 
@@ -84,136 +77,115 @@ class MainActivity : AppCompatActivity() {
         btngoogle.setOnClickListener {
             iniciarSesionGoogle()
         }
+
+        btngithub.setOnClickListener {
+            iniciarSesionGithub()
+        }
     }
 
-    //metodo para iniciar sesion
-
-    private fun iniciarSesion(){
+    private fun iniciarSesion() {
         val correo = etCorreo.text.toString().trim()
         val password = etPass.text.toString().trim()
 
-        if(correo.isEmpty() || password.isEmpty()){
+        if (correo.isEmpty() || password.isEmpty()) {
             Toast.makeText(this, "Completa todos los campos", Toast.LENGTH_SHORT).show()
             return
         }
 
-        //validar si el usuario existe en la base de datos
         val resultado = dbHelper.validarUsuario(correo, password)
 
-        //validar si el inicisio de sesion fue correcto
-
-        if(resultado){
+        if (resultado) {
             val sharedPreferences = getSharedPreferences("SesionPrefs", MODE_PRIVATE)
             sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
 
-            //el resutlado es verdadero
+            Toast.makeText(this, "Inicio de sesión correcto", Toast.LENGTH_SHORT).show()
             val intent = Intent(this, HomeActivity::class.java)
-
-            Toast.makeText(this, "Inicio de sesion correcto", Toast.LENGTH_SHORT).show()
             startActivity(intent)
             finish()
-        }else{
-            //el resultado es falso
+        } else {
             Toast.makeText(this, "Correo o contraseña incorrectos", Toast.LENGTH_SHORT).show()
         }
     }
 
-
-    // MÉTODO PARA AUTENTICAR EN FIREBSAE
-    private fun auntefire(idToken: String){
-
+    private fun auntefire(idToken: String) {
         val credencialFirebase = GoogleAuthProvider.getCredential(idToken, null)
 
-        auth.signInWithCredential(credencialFirebase).addOnCompleteListener(this) {
-
-                inicio ->
-
-            //validra si el iniaior de sesion es correto
-            if(inicio.isSuccessful){
-                val sharedPreferences = getSharedPreferences("SesionPrefs", MODE_PRIVATE)
-                sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
-
-                //crear variable para guardar al usuairoa ctual
+        auth.signInWithCredential(credencialFirebase).addOnCompleteListener(this) { inicio ->
+            if (inicio.isSuccessful) {
                 val usuario = auth.currentUser
-
-                Toast.makeText(this, "Bienbenido ${usuario?.displayName}", Toast.LENGTH_SHORT).show()
-
-                //enviar al usuario al HomeActivity
-                val intent = Intent(this, HomeActivity::class.java)
-                startActivity(intent)
-
-                finish()
-            }else{
-                Toast.makeText(this, "Error al iniciar con firebase ", Toast.LENGTH_SHORT).show()
+                completarInicioSesionSocial(usuario?.displayName ?: "Usuario Google")
+            } else {
+                Toast.makeText(this, "Error al iniciar con Firebase", Toast.LENGTH_SHORT).show()
             }
-
         }
-
     }
 
-
-
-    // MÉTODO PARA PROCESAR LA CREDENCIAL
-    private fun procesarcredencial(credential: Credential){
-
-        if(credential is CustomCredential && credential.type ==
-            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL){
-
+    private fun procesarcredencial(credential: Credential) {
+        if (credential is CustomCredential && credential.type ==
+            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
             try {
-
-            // validar la credencial del provedor
-                val credentialGoogle = GoogleIdTokenCredential.createFrom(
-                    credential.data
-                )
-
-                // inicar el proceso de autentiascion
+                val credentialGoogle = GoogleIdTokenCredential.createFrom(credential.data)
                 auntefire(credentialGoogle.idToken)
-
-
-            }catch (e : GoogleIdTokenParsingException){
-
-                Toast.makeText(this, "Credencial invalida ", Toast.LENGTH_SHORT).show()
-
+            } catch (e: GoogleIdTokenParsingException) {
+                Toast.makeText(this, "Credencial inválida", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    // 5.MÉTODO PARA INICIAR SESIÓN
-    private fun iniciarSesionGoogle(){
-
+    private fun iniciarSesionGoogle() {
         val inicioGoogle = GetSignInWithGoogleOption.Builder(
-            getString(R.string.default_web_client_id)).build()
+            getString(R.string.default_web_client_id)
+        ).build()
 
         val solicitud = GetCredentialRequest.Builder()
             .addCredentialOption(inicioGoogle)
             .build()
 
-        //procesor para iniciar con firebase
         lifecycleScope.launch {
-
             try {
-
-                //verificar que el resultado sea correcto
                 val resultado = credentialManager.getCredential(
                     context = this@MainActivity,
                     request = solicitud
                 )
-
-                //llamar al metodo que permite procesar la credencidal
                 procesarcredencial(resultado.credential)
-
-
-
-            } catch (e: GetCredentialException){
+            } catch (e: GetCredentialException) {
                 Toast.makeText(this@MainActivity, "Error al iniciar", Toast.LENGTH_SHORT).show()
-                tvCrearCuenta.text = e.toString()
             }
-
         }
-
-
     }
 
+    private fun iniciarSesionGithub() {
+        val provider = OAuthProvider.newBuilder("github.com")
+        provider.scopes = listOf("user:email")
 
+        val pendingResultTask = auth.pendingAuthResult
+        if (pendingResultTask != null) {
+            pendingResultTask.addOnSuccessListener { authResult ->
+                val user = authResult.user
+                completarInicioSesionSocial(user?.displayName ?: user?.email ?: "Usuario GitHub")
+            }.addOnFailureListener { e ->
+                Toast.makeText(this, "Error con GitHub: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            auth.startActivityForSignInWithProvider(this, provider.build())
+                .addOnSuccessListener { authResult ->
+                    val user = authResult.user
+                    completarInicioSesionSocial(user?.displayName ?: user?.email ?: "Usuario GitHub")
+                }
+                .addOnFailureListener { e ->
+                    Toast.makeText(this, "Error con GitHub: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
 
+    private fun completarInicioSesionSocial(nombreUsuario: String) {
+        val sharedPreferences = getSharedPreferences("SesionPrefs", MODE_PRIVATE)
+        sharedPreferences.edit().putBoolean("is_logged_in", true).apply()
+
+        Toast.makeText(this, "Bienvenido $nombreUsuario", Toast.LENGTH_SHORT).show()
+        val intent = Intent(this, HomeActivity::class.java)
+        startActivity(intent)
+        finish()
+    }
 }

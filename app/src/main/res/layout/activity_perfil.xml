@@ -15,6 +15,7 @@
         android:layout_height="0dp"
         android:src="@drawable/fondo_morado"
         android:scaleType="centerCrop"
+        android:contentDescription="Fondo"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -104,6 +105,39 @@
 
             <GridLayout
                 android:id="@+id/gridfavoritosPerfil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:alignmentMode="alignMargins"
+                android:columnCount="3"
+                android:useDefaultMargins="false">
+
+            </GridLayout>
+
+            <!-- Lista de Próximos a ver en Perfil -->
+            <TextView
+                android:id="@+id/tvTituloProximosPerfil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Lista de Próximos a ver"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/permanent_marker"
+                android:layout_marginTop="28dp" />
+
+            <TextView
+                android:id="@+id/tvEstadoProximosPerfil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="No tienes ningún contenido en Próximos a ver"
+                android:textColor="#E0E0E0"
+                android:textSize="16sp"
+                android:fontFamily="@font/shortstack_regular" />
+
+            <GridLayout
+                android:id="@+id/gridproximosPerfil"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"

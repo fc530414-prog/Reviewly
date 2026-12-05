@@ -15,7 +15,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:src="@drawable/fondo_morado"
-        android:scaleType="centerCrop"/>
+        android:scaleType="centerCrop"
+        android:contentDescription="Fondo" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -43,7 +44,8 @@
                     android:id="@+id/imgPortadaDetalle"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerCrop"/>
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Portada" />
 
                 <!-- Botón de guardado / favorito -->
                 <ImageButton
@@ -57,6 +59,19 @@
                     android:padding="12dp"
                     android:src="@drawable/ic_favorite_border"
                     android:contentDescription="Boton Favorito" />
+
+                <!-- Botón de Próximos a ver -->
+                <ImageButton
+                    android:id="@+id/btnProximo"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="100dp"
+                    android:layout_marginEnd="20dp"
+                    android:background="@drawable/bg_boton_circular"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_bookmark_border"
+                    android:contentDescription="Boton Proximos" />
 
             </FrameLayout>
 

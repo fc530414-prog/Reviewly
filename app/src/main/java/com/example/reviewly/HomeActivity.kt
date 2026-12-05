@@ -57,7 +57,6 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // Consultas independientes para cada sección con tipo de media explícito
         obtenerAlbum("all", contenedorLibros, "ebook", null, "Libro")
         obtenerAlbum("all", contenedorSeries, "tvShow", null, "Serie TV")
         obtenerAlbum("all", contenedorVideojuegos, "software", null, "Videojuego")
@@ -204,6 +203,10 @@ class HomeActivity : AppCompatActivity() {
                 R.id.nav_inicio -> true
                 R.id.nav_favoritos -> {
                     startActivity(Intent(this, Favact::class.java))
+                    true
+                }
+                R.id.nav_proximos -> {
+                    startActivity(Intent(this, ProximosActivity::class.java))
                     true
                 }
                 R.id.nav_perfil -> {

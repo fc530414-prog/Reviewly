@@ -20,6 +20,9 @@ class PerfilActivity : AppCompatActivity() {
 
     private lateinit var gridfavoritosPerfil: GridLayout
     private lateinit var tvEstadoFavoritosPerfil: TextView
+    private lateinit var gridproximosPerfil: GridLayout
+    private lateinit var tvEstadoProximosPerfil: TextView
+
     private lateinit var botonnav: BottomNavigationView
     private lateinit var dbhelper: Databasehelper
 
@@ -35,6 +38,9 @@ class PerfilActivity : AppCompatActivity() {
 
         gridfavoritosPerfil = findViewById(R.id.gridfavoritosPerfil)
         tvEstadoFavoritosPerfil = findViewById(R.id.tvEstadoFavoritosPerfil)
+        gridproximosPerfil = findViewById(R.id.gridproximosPerfil)
+        tvEstadoProximosPerfil = findViewById(R.id.tvEstadoProximosPerfil)
+
         botonnav = findViewById(R.id.bottomNavigation)
         dbhelper = Databasehelper(this)
         auth = FirebaseAuth.getInstance()
@@ -62,6 +68,7 @@ class PerfilActivity : AppCompatActivity() {
 
         menuNavegacion()
         consultarFavoritos()
+        consultarProximos()
     }
 
     override fun onResume() {
@@ -69,6 +76,7 @@ class PerfilActivity : AppCompatActivity() {
         botonnav.selectedItemId = R.id.nav_perfil
         lightSensorManager.startListening()
         consultarFavoritos()
+        consultarProximos()
     }
 
     override fun onPause() {
@@ -125,6 +133,55 @@ class PerfilActivity : AppCompatActivity() {
         }
     }
 
+    private fun consultarProximos() {
+        val proximos = dbhelper.obtenerProximos()
+        gridproximosPerfil.removeAllViews()
+
+        if (proximos.isEmpty()) {
+            tvEstadoProximosPerfil.visibility = View.VISIBLE
+            tvEstadoProximosPerfil.text = "No tienes ningún contenido en Próximos a ver"
+        } else {
+            tvEstadoProximosPerfil.visibility = View.GONE
+            mostrarProximosPerfil(proximos)
+        }
+    }
+
+    private fun mostrarProximosPerfil(proximos: List<albumfav>) {
+        gridproximosPerfil.removeAllViews()
+
+        for (album in proximos) {
+            val vistaalbum = layoutInflater.inflate(
+                R.layout.item_favorito,
+                gridproximosPerfil,
+                false
+            )
+
+            val imgalbun = vistaalbum.findViewById<ImageView>(R.id.imgfavorito)
+
+            Glide.with(this)
+                .load(album.imagen)
+                .centerCrop()
+                .into(imgalbun)
+
+            vistaalbum.setOnClickListener {
+                val intent = Intent(this, detaActivity::class.java).apply {
+                    putExtra("ID_ALBUM", album.albumid)
+                    putExtra("NOMBRE_ALBUM", album.nombreAlbum)
+                    putExtra("ARTISTA_ALBUM", album.artista)
+                    putExtra("GENERO_ALBUM", album.genero)
+                    putExtra("CANCIONES_ALBUM", album.canciones)
+                    putExtra("FECHA_ALBUM", album.fecha)
+                    putExtra("IMAGEN_ALBUM", album.imagen)
+                    putExtra("DESCRIPCION_ALBUM", album.descripcion)
+                    putExtra("TIPO_MEDIA", album.tipoMedia)
+                }
+                startActivity(intent)
+            }
+
+            gridproximosPerfil.addView(vistaalbum)
+        }
+    }
+
     private fun menuNavegacion() {
         botonnav.selectedItemId = R.id.nav_perfil
 
@@ -137,6 +194,11 @@ class PerfilActivity : AppCompatActivity() {
                 }
                 R.id.nav_favoritos -> {
                     startActivity(Intent(this, Favact::class.java))
+                    finish()
+                    true
+                }
+                R.id.nav_proximos -> {
+                    startActivity(Intent(this, ProximosActivity::class.java))
                     finish()
                     true
                 }
